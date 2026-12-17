@@ -1,6 +1,5 @@
 -- DDL-скрипт базы данных для сервиса «Card Application Service» (PostgreSQL 14+)
-
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+-- В PostgreSQL 13+ функция gen_random_uuid() встроена в ядро, расширение pgcrypto не требуется
 
 -- Основная таблица заявок на дебетовую карту
 CREATE TABLE applications (
@@ -32,9 +31,10 @@ CREATE TABLE applications (
     CONSTRAINT chk_applications_pdn_consent CHECK (
         pdn_consent = TRUE
     ),
+    -- Точная проверка возраста (18–100 лет) выполняется на уровне бэкенда;
+    -- в БД храним только статическую границу без привязки к CURRENT_DATE
     CONSTRAINT chk_applications_birth_date CHECK (
-        birth_date <= (CURRENT_DATE - INTERVAL '18 years')
-        AND birth_date >= (CURRENT_DATE - INTERVAL '100 years')
+        birth_date >= DATE '1900-01-01'
     )
 );
 
