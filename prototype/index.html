@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Заявка на дебетовую карту — Прототип сервиса</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <line x1="2" y1="10" x2="22" y2="10" />
+          </svg>
+        </span>
+        <div>
+          <h1>Заявка на дебетовую карту</h1>
+          <p class="subtitle">Прототип приёма анкеты, валидации и скоринга</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="fillDemoBtn" class="btn btn-secondary">Заполнить анкету</button>
+        <button type="button" id="clearDuplicatesBtn" class="btn btn-ghost">Сбросить дубли</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container workspace">
+    <!-- Левая колонка: анкета клиента -->
+    <section class="card form-panel" aria-labelledby="formTitle">
+      <div class="card-header">
+        <h2 id="formTitle">Анкета клиента</h2>
+        <span class="muted-tag">Поля заявки</span>
+      </div>
+
+      <form id="applicationForm" novalidate>
+        <div class="form-group">
+          <label for="fullName">Фамилия, имя и отчество <span class="req">*</span></label>
+          <input type="text" id="fullName" name="fullName" placeholder="Соколов Андрей Викторович" autocomplete="name" />
+          <div class="error-text" id="err-fullName"></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="phone">Мобильный телефон <span class="req">*</span></label>
+            <input type="tel" id="phone" name="phone" class="mono-input" placeholder="+7 (916) 482-35-19" autocomplete="tel" />
+            <div class="error-text" id="err-phone"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="birthDate">Дата рождения <span class="req">*</span></label>
+            <input type="date" id="birthDate" name="birthDate" class="mono-input" />
+            <div class="error-text" id="err-birthDate"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Электронная почта <span class="req">*</span></label>
+          <input type="email" id="email" name="email" placeholder="a.sokolov@inbox.ru" autocomplete="email" />
+          <div class="error-text" id="err-email"></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="passportSeries">Серия паспорта РФ <span class="req">*</span></label>
+            <input type="text" id="passportSeries" name="passportSeries" class="mono-input" maxlength="4" placeholder="4514" inputmode="numeric" />
+            <div class="error-text" id="err-passportSeries"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="passportNumber">Номер паспорта РФ <span class="req">*</span></label>
+            <input type="text" id="passportNumber" name="passportNumber" class="mono-input" maxlength="6" placeholder="783219" inputmode="numeric" />
+            <div class="error-text" id="err-passportNumber"></div>
+          </div>
+        </div>
+
+        <div class="form-group consent-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="pdnConsent" name="pdnConsent" />
+            <span>Согласие на обработку персональных данных <span class="req">*</span></span>
+          </label>
+          <div class="error-text" id="err-pdnConsent"></div>
+        </div>
+
+        <div id="apiAlert" class="alert hidden" role="status"></div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Отправить заявку</button>
+          <button type="button" id="resetFormBtn" class="btn btn-ghost">Очистить</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Правая колонка: превью карты, статус и контракт -->
+    <section class="inspector-column">
+      <div class="card stage-card">
+        <div class="card-header">
+          <h2>Состояние выпуска и скоринга</h2>
+          <span id="currentStatusBadge" class="status-pill">
+            <span class="status-dot dot-draft" aria-hidden="true"></span>
+            <span class="mono" id="currentStatusText">DRAFT</span>
+          </span>
+        </div>
+
+        <!-- Визуальный момент: физическая дебетовая карта -->
+        <div class="stage-grid">
+          <div class="bank-card is-draft" id="bankCardPreview" aria-label="Превью дебетовой карты">
+            <div class="bank-card-top">
+              <span class="bank-card-brand">Дебетовая карта</span>
+              <svg class="contactless-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <path d="M8.5 14.5a4 4 0 0 0 0-5" />
+                <path d="M12 17a7.5 7.5 0 0 0 0-10" />
+                <path d="M15.5 19.5a11 11 0 0 0 0-15" />
+              </svg>
+            </div>
+
+            <div class="bank-card-middle">
+              <div class="emv-chip" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+              </div>
+              <div class="card-number mono">2200  7004  ••••  4829</div>
+            </div>
+
+            <div class="bank-card-bottom">
+              <div>
+                <div class="card-field-label">Держатель</div>
+                <div class="card-holder mono" id="cardHolderPreview">CARD HOLDER</div>
+              </div>
+              <div class="card-status-caption mono" id="cardStateCaption">Черновик</div>
+            </div>
+          </div>
+
+          <div class="stage-side">
+            <div id="appMeta" class="meta-panel">
+              <div class="meta-row meta-row-stack">
+                <span class="meta-label">Идентификатор</span>
+                <code id="metaAppId" class="meta-value">—</code>
+              </div>
+              <div class="meta-row">
+                <span class="meta-label">Создана</span>
+                <code id="metaCreatedAt" class="meta-value">—</code>
+              </div>
+              <div class="meta-row">
+                <span class="meta-label">Этап</span>
+                <span id="metaStageDesc" class="meta-text">Ожидание отправки формы</span>
+              </div>
+            </div>
+
+            <div id="webhookControls" class="webhook-controls hidden">
+              <p class="controls-title">Ответ внешнего сервиса (Webhook / CRM)</p>
+              <div class="btn-stack">
+                <button type="button" id="btnApprove" class="btn btn-secondary btn-action">
+                  <span class="status-dot dot-approved" aria-hidden="true"></span>
+                  <span>Одобрить: APPROVED → ISSUED</span>
+                </button>
+                <button type="button" id="btnReject" class="btn btn-secondary btn-action">
+                  <span class="status-dot dot-rejected" aria-hidden="true"></span>
+                  <span>Отклонить: REJECTED</span>
+                </button>
+                <button type="button" id="btnTimeout" class="btn btn-secondary btn-action">
+                  <span class="status-dot dot-checking" aria-hidden="true"></span>
+                  <span>Симулировать таймаут</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="history-section">
+          <div class="section-subhead">
+            <h3>История статусов</h3>
+            <span class="mono muted-tag">application_status_history</span>
+          </div>
+          <ul id="historyList" class="history-list">
+            <li class="history-empty">Переходы появятся после отправки заявки</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card contract-card">
+        <div class="tabs-bar">
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab active" data-tab="apiPayload" role="tab">REST API запрос</button>
+            <button type="button" class="tab" data-tab="scoringPayload" role="tab">Скоринг / CRM</button>
+            <button type="button" class="tab" data-tab="apiResponse" role="tab">Ответ сервера</button>
+          </div>
+          <span class="mono muted-tag">JSON</span>
+        </div>
+        <pre id="codeOutput" class="code-box">Отправьте анкету, чтобы увидеть сформированный REST API запрос и ответ сервера</pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
